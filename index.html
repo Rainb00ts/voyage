@@ -20,7 +20,9 @@ header h1{color:var(--gold)}
 @keyframes bob{50%{transform:translateY(3px) rotate(-1.5deg)}}
 .oar{transform-box:view-box;transform-origin:var(--ox) var(--oy);animation:row 2.6s cubic-bezier(.45,0,.55,1) var(--d) infinite}
 @keyframes row{0%{transform:rotate(16deg) translateY(-3px)}12%{transform:rotate(16deg)}55%{transform:rotate(-14deg)}66%{transform:rotate(-14deg) translateY(-3px)}100%{transform:rotate(16deg) translateY(-3px)}}
-@media(prefers-reduced-motion:reduce){.ship .b,.oar{animation:none}}
+.wv1{animation:drift 3.2s linear infinite}.wv2{animation:drift 4.6s linear infinite reverse}
+@keyframes drift{to{transform:translateX(28px)}}
+@media(prefers-reduced-motion:reduce){.ship .b,.oar,.wv{animation:none}}
 .key{height:34px;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30' fill='none' stroke='%23d9b45a' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='M0 26H30M26 26V4H4V22H22V8H8V18H18V12H13'/%3E%3C/svg%3E") repeat-x center/30px 30px;border-block:2px solid var(--gold)}
 main section{border:1px solid var(--pline);border-radius:10px;padding:16px;background:var(--panel)}main section li{border-color:var(--pline)!important}
 main .empty{background:var(--bg)}main .bar{background:var(--bg)}
@@ -202,7 +204,7 @@ li.sl{display:flex;align-items:center;gap:12px}li.sl .item{flex:1}
   <div id="tot"></div><div id="totBar" hidden><i></i></div>
   </div>
   <svg class="ship" viewBox="0 0 220 150" role="img" aria-label="A Greek ship under sail on the sea">
-    <g fill="none" stroke="#7fb3d9" stroke-width="2.5" stroke-linecap="round" opacity=".7"><path d="M0 132q14-8 28 0t28 0 28 0 28 0 28 0 28 0 28 0 28 0"/><path d="M14 144q14-8 28 0t28 0 28 0 28 0 28 0 28 0 28 0" opacity=".6"/></g>
+    <g fill="none" stroke="#7fb3d9" stroke-width="2.5" stroke-linecap="round" opacity=".7"><path class="wv wv1" d="M-28 132q14-8 28 0t28 0 28 0 28 0 28 0 28 0 28 0 28 0 28 0 28 0"/><path class="wv wv2" d="M-42 144q14-8 28 0t28 0 28 0 28 0 28 0 28 0 28 0 28 0 28 0 28 0" opacity=".6"/></g>
     <g class="b" id="shipG">
       <path d="M110 18L30 96M110 18L196 92" stroke="#d9b45a" stroke-width="1.2" opacity=".6"/>
       <path d="M110 18V100" stroke="#d9b45a" stroke-width="4"/>
