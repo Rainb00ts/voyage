@@ -151,6 +151,8 @@ li.sl{display:flex;align-items:center;gap:12px}li.sl .item{flex:1}
 #acdlg .code{margin:14px 0 0;padding:14px 10px;border:1px dashed var(--band);border-radius:10px;text-align:center;font:600 19px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--ink);word-break:break-all;user-select:all}
 #acdlg .who{color:var(--ink)}#acdlg .who b{color:var(--band)}#acdlg p.err{color:var(--bad)}
 .cap{font-size:14px;margin:6px 0 0;color:var(--soft)}
+.sort{display:flex;gap:8px;margin:0 0 10px}.sort button{min-height:36px;padding:4px 14px;border-radius:999px;border:1px solid var(--pline);font-size:14px;color:var(--soft)}
+.sort button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1408}
 </style>
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -229,8 +231,8 @@ li.sl{display:flex;align-items:center;gap:12px}li.sl .item{flex:1}
   <section id="soon" hidden><div class="head"><h2>Due soon</h2><span id="soonTotal"></span></div><ul id="soonList"></ul></section>
   <section id="late" hidden><div class="head"><h2>Overdue</h2></div><ul id="lateList"></ul></section>
   <section id="monthSec"><div class="head"><h2 id="mTitle">This month</h2><span id="mTotal"></span></div><div id="month"></div></section>
-  <section id="debtSec"><div class="head"><h2>Debts</h2><span id="dTotal"></span></div><div id="debts"></div></section>
-  <section id="subSec"><div class="head"><h2>Subscriptions and bills</h2><span id="sTotal"></span></div><div id="subs"></div></section>
+  <section id="debtSec"><div class="head"><h2>Debts</h2><span id="dTotal"></span></div><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="date">Date</button><button type="button" data-sort="amount">Amount</button></div><div id="debts"></div></section>
+  <section id="subSec"><div class="head"><h2>Subscriptions and bills</h2><span id="sTotal"></span></div><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="date">Date</button><button type="button" data-sort="amount">Amount</button></div><div id="subs"></div></section>
   <section id="paidSec"><div class="head mid"><h2>Paid</h2><span id="pTotal"></span><button id="clear" hidden>Clear</button></div><div id="past"></div></section>
 </main>
 <footer class="foot"><div class="key" aria-hidden="true"></div></footer>
@@ -289,6 +291,7 @@ const addMonths=(s,n)=>{const[y,m,d]=s.split("-").map(Number);const last=new Dat
 const sum=a=>a.reduce((t,x)=>t+x.cents,0);
 const okUrl=s=>{try{const u=new URL(s);return u.protocol==="https:"&&!!u.hostname}catch{return false}};
 
+let sortBy=(()=>{try{return localStorage.getItem("voyage:sort")==="amount"?"amount":"date"}catch{return"date"}})();
 let db=null,base="",items={},paid={},ready={items:false,paid:false},month=null,editing=null,undoFn=null,timer=0,queue=Promise.resolve();
 
 function dates(id,from,to){
@@ -355,12 +358,14 @@ function render(){
   const debts=Object.keys(items).filter(id=>items[id].kind==="debt").map(id=>{
     const ps=dates(id,"0000","9999"),rest=ps.filter(x=>!x.done),r=sum(rest),tot=sum(ps),last=ps.reduce((a,x)=>x.date>a?x.date:a,""),dl=items[id].deadline;owed+=r;
     const warn=dl&&rest.length?(dl<t?" · passed":last>dl?" · after your last payment":""):"",dlh=dl?`<small class="ds dl${warn?" err":""}">Deadline ${esc(nice(dl))}${warn}</small>`:"";
-    return {r,h:`<li><button class="item" id="i-${esc(id)}" data-id="${esc(id)}"><span><b>${esc(items[id].name)}</b>${items[id].note?`<small>${esc(items[id].note)}</small>`:""}<small class="ds">${rest.length?`${rest.length} of ${ps.length} left · Last ${esc(nice(last))}`:"All payments made"}</small>${dlh}</span><span class="amt">${money(r)}</span><span class="bar"><i style="width:${tot?(tot-r)/tot*100:0}%"></i></span></button></li>`}});
+    const nx=rest[0]?.date||"9999";
+    return {r,nx,h:`<li><button class="item" id="i-${esc(id)}" data-id="${esc(id)}"><span><b>${esc(items[id].name)}</b>${items[id].note?`<small>${esc(items[id].note)}</small>`:""}<small class="ds">${rest.length?`${rest.length} of ${ps.length} left · Last ${esc(nice(last))}`:"All payments made"}</small>${dlh}</span><span class="amt">${money(r)}</span><span class="bar"><i style="width:${tot?(tot-r)/tot*100:0}%"></i></span></button></li>`}});
   $("dTotal").textContent=debts.length?`${money(owed)} left`:"";
-  $("debts").innerHTML=debts.length?list(debts.sort((a,b)=>b.r-a.r).map(d=>d.h)):`<p class="empty">No debts added.</p>`;
+  $("debts").innerHTML=debts.length?list(debts.sort((a,b)=>sortBy==="amount"?b.r-a.r:a.nx.localeCompare(b.nx)||b.r-a.r).map(d=>d.h)):`<p class="empty">No debts added.</p>`;
 
   let monthly=0;
-  const subs=Object.keys(items).filter(id=>items[id].kind!=="debt").sort((a,b)=>items[a].name.localeCompare(items[b].name)).map(id=>{
+  const mo=id=>Number(items[id].repeat)===12?items[id].cents/12:items[id].cents,nd=id=>nextOf(id)?.date||"9999";
+  const subs=Object.keys(items).filter(id=>items[id].kind!=="debt").sort((a,b)=>(sortBy==="amount"?mo(b)-mo(a):nd(a).localeCompare(nd(b)))||items[a].name.localeCompare(items[b].name)).map(id=>{
     const it=items[id],n=nextOf(id),yr=Number(it.repeat)===12;if(n)monthly+=yr?it.cents/12:it.cents;
     return `<li class="sl" data-id="${esc(id)}"><button class="item" id="i-${esc(id)}" data-id="${esc(id)}"><span><b>${esc(it.name)}</b><small>${it.note?esc(it.note)+" · ":""}${n?"Next "+esc(nice(n.date)):"Ended"}</small></span><span class="amt">${money(it.cents)}${yr?" / yr":" / mo"}</span></button></li>`});
   $("sTotal").textContent=subs.length?`${money(monthly)} a month, ${money(monthly*12)} a year`:"";
@@ -369,6 +374,7 @@ function render(){
   $("pTotal").textContent=past.length?`${past.length} payment${past.length>1?"s":""}, ${money(sum(past))}`:"";
   $("clear").hidden=!past.length;
   $("past").innerHTML=past.length?list(past.map(x=>payRow(x))):`<p class="empty">Payments you tick off move here.</p>`;
+  document.querySelectorAll(".sort button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sort===sortBy)));
   if($("info").open)info(infoId);
   if(focus&&!$("dlg").open)$(focus)?.focus({preventScroll:true});
 }
@@ -449,7 +455,7 @@ $("clear").onclick=()=>{
   toast("Paid list cleared",()=>write(old).catch(()=>{}));
 };
 $("bars").onclick=e=>{const b=e.target.closest("[data-m]");if(b){month=b.dataset.m;render()}};
-document.querySelector("main").onclick=e=>{const b=e.target.closest("[data-id]");if(b&&!e.target.closest("a"))info(b.dataset.id)};
+document.querySelector("main").onclick=e=>{const so=e.target.closest("[data-sort]");if(so){sortBy=so.dataset.sort;try{localStorage.setItem("voyage:sort",sortBy)}catch{}render();return}const b=e.target.closest("[data-id]");if(b&&!e.target.closest("a"))info(b.dataset.id)};
 $("iEdit").onclick=()=>{$("info").close();edit(infoId)};
 $("iClose").onclick=()=>$("info").close();
 const tick=e=>{
